@@ -2,7 +2,7 @@
 
 A mod for [DataCenter Tycoon](https://store.steampowered.com/app/5458740/DataCenter_Tycoon/) that brings Twitch chatters into the game as employees.
 
-**Status:** Feasibility test. The mod contains a probe that checks whether employees can be renamed and shown with text above their heads.
+**Status:** Feasibility test. The mod contains a probe that checks whether employees can be renamed and given speech bubbles.
 
 ## Planned
 
@@ -23,7 +23,7 @@ The scaffold follows the mod format of the unofficial [DCT ModKit](https://githu
 
 1. Install the mod together with the DCT ModKit 0.8.6 or newer.
 2. Load a save with at least one employee and press Ctrl+F10.
-3. Check whether a text floats above each employee, and whether new candidates are called "TwitchTester".
+3. Check whether the employees say "Hello from chat!" and are called "TwitchTester1", "TwitchTester2" and so on. New candidates should be called "TwitchTester".
 4. The details are in `AITycoon/Binaries/Win64/ue4ss/UE4SS.log`.
 
 Set `"probe": false` in `config.json` to turn it off.
