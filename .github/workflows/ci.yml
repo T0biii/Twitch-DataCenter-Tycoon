@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Prüfen und bauen
+    name: Check and build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -23,21 +23,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Lua-Werkzeuge installieren
+      - name: Install Lua tools
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends lua5.4 lua-check
 
-      - name: Lua-Syntax prüfen
+      - name: Check Lua syntax
         run: find mod -name '*.lua' -print0 | xargs -0 -r -n1 luac5.4 -p
 
       - name: Luacheck
         run: luacheck mod
 
-      - name: Workflows prüfen (actionlint)
+      - name: Check workflows (actionlint)
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
-      - name: Mod prüfen und packen
+      - name: Validate and package the mod
         run: python3 tools/build.py
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,7 +1,7 @@
 version: 2
 updates:
-  # Hält die in den Workflows gepinnten Actions aktuell.
-  # Kommen später Pakete dazu (z. B. npm oder NuGet), hier das Ökosystem ergänzen.
+  # Keeps the actions pinned in the workflows up to date.
+  # Add an ecosystem here once the project uses packages (e.g. npm or NuGet).
   - package-ecosystem: github-actions
     directory: /
     schedule:
