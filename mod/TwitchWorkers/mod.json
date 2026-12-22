@@ -3,6 +3,7 @@
   "name": "Twitch Workers",
   "version": "0.1.0",
   "author": "T0biii",
+  "min_modkit": "0.8.6",
   "description": "Turns Twitch chatters into data center employees",
   "descriptions": {
     "de": "Macht Twitch-Chatter zu Mitarbeitern im Rechenzentrum"
