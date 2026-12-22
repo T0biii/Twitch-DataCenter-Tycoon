@@ -1,5 +1,7 @@
 -- Feasibility probe: can a mod name employees and make them say something?
 -- Everything it finds goes to UE4SS.log. Enabled by "probe" in config.json; remove once the questions are answered.
+local employees = require("employees")
+
 local probe = {}
 
 local TEST_NAME = "TwitchTester"
@@ -25,23 +27,6 @@ local function rename_employees(staff)
   staff:OnRep_Staff()
 end
 
--- The game's own speech bubble. Its text and end time are replicated, so guests in co-op should see it too.
-local function say(employee, text, seconds)
-  local now = DCT.game_state():GetServerWorldTimeSeconds()
-  DCT.log("bubble before: '%s' until %.1f, now %.1f", DCT.value(employee.BubbleText), employee.BubbleUntil, now)
-  employee.BubbleText = FText(text)
-  employee.BubbleUntil = now + seconds
-  employee:OnRep_Bubble()
-  -- The end time should be enough for the game. Clear the bubble as well, unless a newer text has replaced ours.
-  DCT.after(seconds * 1000 + 500, function()
-    if not DCT.valid(employee) or DCT.value(employee.BubbleText) ~= text then return end
-    employee.BubbleText = FText("")
-    employee.BubbleUntil = 0
-    employee:OnRep_Bubble()
-    DCT.log("bubble cleared")
-  end)
-end
-
 local function log_tag(employee)
   local tag = employee.Tag
   if not DCT.valid(tag) then return DCT.warn("employee has no tag") end
@@ -60,14 +45,14 @@ local function run(seconds)
   attempt("candidates", function() log_names(staff, "Candidates") end)
   attempt("rename", function() rename_employees(staff) end)
   attempt("employees", function() log_names(staff, "Employees") end)
-  local employees = DCT.find_all("DCTEmployee")
-  for _, employee in ipairs(employees) do
-    attempt("bubble", function() say(employee, TEST_TEXT, seconds) end)
+  local present = DCT.find_all("DCTEmployee")
+  for _, employee in ipairs(present) do
+    attempt("bubble", function() employees.say(employee, TEST_TEXT, seconds) end)
     DCT.after(1000, function()
       if DCT.valid(employee) then attempt("tag", function() log_tag(employee) end) end
     end)
   end
-  DCT.toast(("Probe done, %d employees"):format(#employees), "info")
+  DCT.toast(("Probe done, %d employees"):format(#present), "info")
   DCT.log("--- probe end ---")
 end
 

@@ -2,7 +2,7 @@
 
 A mod for [DataCenter Tycoon](https://store.steampowered.com/app/5458740/DataCenter_Tycoon/) that brings Twitch chatters into the game as employees.
 
-**Status:** Feasibility test. The mod contains a probe that checks whether employees can be renamed and given speech bubbles.
+**Status:** In development. Names and speech bubbles work in the demo (single player). The mod can read a Twitch chat; turning chatters into employees comes next.
 
 ## Planned
 
@@ -11,13 +11,31 @@ A mod for [DataCenter Tycoon](https://store.steampowered.com/app/5458740/DataCen
 
 ## Technical basis (preliminary)
 
-The scaffold follows the mod format of the unofficial [DCT ModKit](https://github.com/ModworksDCT/DCTModKit), which runs on top of UE4SS. It has not been tested in the game yet.
+The scaffold follows the mod format of the unofficial [DCT ModKit](https://github.com/ModworksDCT/DCTModKit), which runs on top of UE4SS. 
 
 | Path | Contents |
 |---|---|
 | `mod/TwitchWorkers/` | The mod, as it goes into `DCTMods/` in the game folder |
-| `tools/build.py` | Validates the mod and packages it into `dist/` |
+| `native/` | Source of the DLL that reads the Twitch chat, and its test |
+| `tests/` | Lua tests |
+| `tools/build.py` | Compiles the DLL, validates the mod and packages it into `dist/` |
 | `.github/` | CI, release and Dependabot |
+
+## Connecting to Twitch
+
+Create `config.json` in the mod folder with the channel name:
+
+```json
+{ "channel": "yourchannel" }
+```
+
+No login is needed. The Lua side cannot open network connections, so a small DLL does it: `native/twitch_chat.cpp`. It connects only to `irc-ws.chat.twitch.tv`, reads the public chat of that channel without an account, and cannot write to it. The binary is not in the repository; `tools/build.py` compiles it from the source.
+
+| Setting | Meaning |
+|---|---|
+| `channel` | Twitch channel whose chat is read. Empty: off |
+| `bubble_seconds` | How long a speech bubble stays, default 8 |
+| `probe` | Test keys, see below |
 
 ## Running the probe
 
@@ -30,8 +48,11 @@ Set `"probe": false` in `config.json` to turn it off.
 
 ## Building
 
+Needs Python 3 and MinGW-w64 (`apt install g++-mingw-w64-x86-64-posix`).
+
 ```sh
 python3 tools/build.py
+lua5.4 tests/chat_test.lua
 ```
 
 ## Releasing

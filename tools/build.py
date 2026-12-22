@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Validate the mod folder and package it as dist/<id>-v<version>.zip."""
+"""Compile the DLL, validate the mod folder and package it as dist/<id>-v<version>.zip."""
 
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -11,6 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MOD_DIR = ROOT / "mod" / "TwitchWorkers"
 DIST_DIR = ROOT / "dist"
+COMPILER = "x86_64-w64-mingw32-g++"
+FLAGS = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-s", "-static"]
 
 
 def load_json(path):
@@ -20,12 +24,26 @@ def load_json(path):
         sys.exit(f"{path.relative_to(ROOT)}: invalid JSON: {error}")
 
 
+def compile_native():
+    if not shutil.which(COMPILER):
+        sys.exit(f"{COMPILER} not found (Debian/Ubuntu: apt install g++-mingw-w64-x86-64-posix)")
+    dll = MOD_DIR / "dll" / "TwitchChat.dll"
+    dll.parent.mkdir(exist_ok=True)
+    DIST_DIR.mkdir(exist_ok=True)
+    # Without a time stamp the same source gives the same file, so a release can be compared with the code.
+    subprocess.run([COMPILER, *FLAGS, "-shared", "-Wl,--no-insert-timestamp", "-o", dll,
+                    ROOT / "native" / "twitch_chat.cpp", "-lwinhttp"], check=True)
+    subprocess.run([COMPILER, *FLAGS, "-o", DIST_DIR / "test_twitch_chat.exe",
+                    ROOT / "native" / "test_twitch_chat.cpp"], check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", help="release tag, must be v<version>")
     args = parser.parse_args()
 
-    files = sorted(p for p in MOD_DIR.rglob("*") if p.is_file())
+    compile_native()
+    files = sorted(p for p in MOD_DIR.rglob("*") if p.is_file() and p.name != "config.json")
     for path in files:
         if path.suffix == ".json":
             load_json(path)
@@ -43,7 +61,6 @@ def main():
     if args.tag and args.tag != f"v{version}":
         sys.exit(f"tag '{args.tag}' does not match version {version} in mod.json")
 
-    DIST_DIR.mkdir(exist_ok=True)
     target = DIST_DIR / f"{manifest['id']}-v{version}.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in files:
