@@ -4,7 +4,6 @@ local probe = {}
 
 local TEST_NAME = "TwitchTester"
 local TEST_TEXT = "Hello from chat!"
-local BUBBLE_SECONDS = 15
 
 local function attempt(what, fn)
   local ok, result = pcall(fn)
@@ -27,12 +26,20 @@ local function rename_employees(staff)
 end
 
 -- The game's own speech bubble. Its text and end time are replicated, so guests in co-op should see it too.
-local function say(employee, text)
+local function say(employee, text, seconds)
   local now = DCT.game_state():GetServerWorldTimeSeconds()
   DCT.log("bubble before: '%s' until %.1f, now %.1f", DCT.value(employee.BubbleText), employee.BubbleUntil, now)
   employee.BubbleText = FText(text)
-  employee.BubbleUntil = now + BUBBLE_SECONDS
+  employee.BubbleUntil = now + seconds
   employee:OnRep_Bubble()
+  -- The end time should be enough for the game. Clear the bubble as well, unless a newer text has replaced ours.
+  DCT.after(seconds * 1000 + 500, function()
+    if not DCT.valid(employee) or DCT.value(employee.BubbleText) ~= text then return end
+    employee.BubbleText = FText("")
+    employee.BubbleUntil = 0
+    employee:OnRep_Bubble()
+    DCT.log("bubble cleared")
+  end)
 end
 
 local function log_tag(employee)
@@ -46,7 +53,7 @@ local function log_tag(employee)
   end
 end
 
-local function run()
+local function run(seconds)
   local staff = DCT.game_state() and DCT.find("DCTStaffComponent")
   if not staff then return DCT.warn("load a save first") end
   DCT.log("--- probe start ---")
@@ -55,7 +62,7 @@ local function run()
   attempt("employees", function() log_names(staff, "Employees") end)
   local employees = DCT.find_all("DCTEmployee")
   for _, employee in ipairs(employees) do
-    attempt("bubble", function() say(employee, TEST_TEXT) end)
+    attempt("bubble", function() say(employee, TEST_TEXT, seconds) end)
     DCT.after(1000, function()
       if DCT.valid(employee) then attempt("tag", function() log_tag(employee) end) end
     end)
@@ -64,10 +71,10 @@ local function run()
   DCT.log("--- probe end ---")
 end
 
-function probe.start()
+function probe.start(bubble_seconds)
   -- Candidates that the game creates from now on should all get this first name.
   DCT.tweak({ target = "settings:DCTStaffSettings", set = { ["FirstNames[*]"] = TEST_NAME } })
-  DCT.key("F10", { "CONTROL" }, run)
+  DCT.key("F10", { "CONTROL" }, function() run(bubble_seconds) end)
 end
 
 return probe
