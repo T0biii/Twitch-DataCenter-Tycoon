@@ -14,6 +14,7 @@ end
 
 -- One IRC line -> an event, or nil if it is nothing the mod needs:
 --   { type = "message", id, user_id, login, name, text, broadcaster, moderator, subscriber }
+--   { type = "room", id }          we joined; the Twitch id of the channel
 --   { type = "delete", id }        a moderator deleted one message
 --   { type = "clear", user_id }    a user was timed out or banned; without user_id the whole chat was cleared
 function chat.parse(line)
@@ -43,13 +44,15 @@ function chat.parse(line)
     }
   elseif command == "CLEARMSG" then
     return { type = "delete", id = tags["target-msg-id"] }
+  elseif command == "ROOMSTATE" then
+    return tags["room-id"] and { type = "room", id = tags["room-id"] } or nil
   elseif command == "CLEARCHAT" then
     return { type = "clear", user_id = tags["target-user-id"] }
   end
   return nil
 end
 
--- handlers.state(new_state) and handlers.event(event). Returns false and the reason if it can't start.
+-- handlers.state(new_state) and handlers.event(event, lib). Returns false and the reason if it can't start.
 function chat.start(channel, handlers)
   channel = tostring(channel or ""):lower():gsub("^%s*#?", ""):gsub("%s+$", "")
   if channel == "" then return false, "no channel in config.json" end
@@ -72,7 +75,7 @@ function chat.start(channel, handlers)
         end
       else
         local event = chat.parse(line)
-        if event then handlers.event(event) end
+        if event then handlers.event(event, lib) end
       end
     end
   end)

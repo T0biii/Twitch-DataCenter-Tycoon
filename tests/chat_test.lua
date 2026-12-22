@@ -33,6 +33,8 @@ same(chat.parse("@target-msg-id=m1 :tmi.twitch.tv CLEARMSG #channel :text").id, 
 same(chat.parse("@target-user-id=42 :tmi.twitch.tv CLEARCHAT #channel :somename").user_id, "42", "timeout")
 same(chat.parse(":tmi.twitch.tv CLEARCHAT #channel").user_id, nil, "whole chat")
 same(chat.parse(":tmi.twitch.tv NOTICE * :hello"), nil, "notice")
+same(chat.parse("@emote-only=0;room-id=99 :tmi.twitch.tv ROOMSTATE #channel").id, "99", "channel id")
+same(chat.parse("@slow=0 :tmi.twitch.tv ROOMSTATE #channel"), nil, "changed chat mode")
 same(chat.parse("@broken"), nil, "broken line")
 
 same(chat.start("", {}), false, "no channel")

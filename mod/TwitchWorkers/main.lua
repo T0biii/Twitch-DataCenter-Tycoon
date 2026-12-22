@@ -1,18 +1,27 @@
 local chat = require("chat")
+local emotes = require("emotes")
 local employees = require("employees")
 
-local config = DCT.config({ channel = "", bubble_seconds = 8, bubble_gap = 3, probe = true })
+local config = DCT.config({
+  channel = "",
+  bubble_seconds = 8,
+  bubble_messages = 3,
+  bubble_gap = 3,
+  emotes = true,
+  probe = true,
+})
 
 if config.probe then require("probe").start(config) end
 
 -- Until chatters get their own employee, the first one in the world says every message.
-local function on_event(event)
+local function on_event(event, lib)
+  if event.type == "room" and config.emotes then emotes.start(lib, event.id) end
   if event.type ~= "message" then return end
   DCT.log("chat: %s: %s", event.name, event.text)
-  local employee = DCT.game_state() and DCT.has_authority() and DCT.find("DCTEmployee")
-  if employee then
-    employees.say(employee, event.name .. ": " .. event.text, config.bubble_seconds, config.bubble_gap)
-  end
+  emotes.prepare(event.name .. ": ", event.text, function(message)
+    local employee = DCT.game_state() and DCT.has_authority() and DCT.find("DCTEmployee")
+    if employee then employees.say(employee, message, config) end
+  end)
 end
 
 local function on_state(state)

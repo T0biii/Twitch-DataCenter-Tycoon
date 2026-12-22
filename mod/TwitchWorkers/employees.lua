@@ -1,51 +1,68 @@
 -- What the mod does with employees in the game.
+local bubble = require("bubble")
+
 local employees = {}
 
-local bubbles = {}   -- employee id -> { at = when the last text appeared, waiting = newest text not shown yet }
+local stacks = {}   -- employee id -> { messages shown, oldest first; waiting = newest message without a place yet }
 
 local function now() return DCT.game_state():GetServerWorldTimeSeconds() end
 
--- The game's own speech bubble. Its text and end time are replicated, so guests in co-op should see it too.
-local function show(employee, text, seconds)
-  employee.BubbleText = FText(text)
-  employee.BubbleUntil = now() + seconds
+-- The game's own speech bubble. Its text and end time are replicated, so guests in co-op should see the text too.
+local function update(employee, stack, seconds)
+  local texts = {}
+  for i, message in ipairs(stack) do texts[i] = message.text end
+  employee.BubbleText = FText(table.concat(texts, "\n"))
+  -- We clear the bubble ourselves; the half second keeps the game from being faster.
+  employee.BubbleUntil = #stack > 0 and stack[#stack].at + seconds + 0.5 or 0
   employee:OnRep_Bubble()
 end
 
--- One bubble per employee: a new text replaces the old one, but not before that was up for `gap` seconds.
--- Of several texts that come in meanwhile only the newest is shown.
-function employees.say(employee, text, seconds, gap)
-  local id = employee.EmployeeId
-  local bubble = bubbles[id]
-  if not bubble then
-    bubble = {}
-    bubbles[id] = bubble
-  end
-  local wait = bubble.at and bubble.at + gap - now() or 0
-  if wait > 0 and wait <= gap then   -- a longer wait means the clock started anew with another save
-    if not bubble.waiting then
-      DCT.after(math.ceil(wait * 1000), function()
-        local newest = bubble.waiting
-        bubble.waiting = nil
-        if newest and DCT.valid(employee) then
-          bubble.at = nil
-          employees.say(employee, newest, seconds, gap)
-        end
-      end)
+local function remove(stack, message)
+  for i, shown in ipairs(stack) do
+    if shown == message then
+      table.remove(stack, i)
+      bubble.remove(message.row)
+      return true
     end
-    bubble.waiting = text
-    return
   end
-  bubble.at = now()
-  bubble.waiting = nil
-  local shown = bubble.at
-  show(employee, text, seconds)
-  -- The end time should be enough for the game. Clear the bubble as well, unless a newer text has replaced ours.
-  DCT.after(seconds * 1000 + 500, function()
-    if bubble.at == shown and DCT.valid(employee) then show(employee, "", 0) end
+  return false
+end
+
+-- Shows a message { text, parts } (see emotes.lua) below the employee's other ones, for `bubble_seconds`.
+-- With `bubble_messages` on display a new one replaces the oldest, but at most every `bubble_gap` seconds.
+-- Of several messages that come in meanwhile only the newest is shown.
+function employees.say(employee, message, config)
+  local id = employee.EmployeeId
+  local stack = stacks[id] or {}
+  stacks[id] = stack
+  if #stack >= math.max(1, config.bubble_messages) then
+    local wait = stack[#stack].at + config.bubble_gap - now()
+    if wait > 0 then
+      if not stack.waiting then
+        DCT.after(math.ceil(wait * 1000), function()
+          local newest = stack.waiting
+          stack.waiting = nil
+          if newest and stacks[id] == stack and DCT.valid(employee) then employees.say(employee, newest, config) end
+        end)
+      end
+      stack.waiting = message
+      return
+    end
+    remove(stack, stack[1])
+  end
+
+  message.at = now()
+  stack[#stack + 1] = message
+  update(employee, stack, config.bubble_seconds)
+  message.row = bubble.add(employee, message)
+  DCT.after(config.bubble_seconds * 1000, function()
+    if stacks[id] == stack and DCT.valid(employee) and remove(stack, message) then
+      update(employee, stack, config.bubble_seconds)
+    end
   end)
 end
 
-function employees.reset() bubbles = {} end
+-- Another save: other employees, and the game's clock starts anew.
+function employees.reset() stacks = {} end
 
 return employees

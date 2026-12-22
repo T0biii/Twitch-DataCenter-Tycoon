@@ -67,6 +67,6 @@ jobs:
         with:
           name: dll-test
 
-      - name: Load the DLL and join a Twitch channel
+      - name: Load the DLL, join a Twitch channel and load 7TV emotes
         shell: bash
         run: ./dist/test_twitch_chat.exe mod/TwitchWorkers/dll/TwitchChat.dll twitch
