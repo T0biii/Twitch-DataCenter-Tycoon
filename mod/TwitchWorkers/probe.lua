@@ -37,7 +37,7 @@ local function log_tag(employee)
   local widget = tag:GetUserWidgetObject()
   if not DCT.valid(widget) then return DCT.warn("tag has no widget") end
   local size = tag.DrawSize
-  DCT.log("tag size %s x %s, pivot %s, at desired size: %s", size.X, size.Y, tag.Pivot.Y, 
+  DCT.log("tag size %s x %s, pivot %s, at desired size: %s", size.X, size.Y, tag.Pivot.Y,
     tostring(tag.bDrawAtDesiredSize))
   DCT.log("bubble text in %s", widget.BubbleText:GetParent():GetFullName())
   DCT.log("bubble in %s", widget.BubbleBox:GetParent():GetFullName())
