@@ -19,7 +19,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate and package the mod (tag must match the version)
+      - name: Install the compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix
+
+      - name: Compile, validate and package the mod (tag must match the version)
         run: python3 tools/build.py --tag "$GITHUB_REF_NAME"
 
       - name: Create GitHub release

@@ -26,18 +26,21 @@ jobs:
       - name: Install Lua tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends lua5.4 lua-check
+          sudo apt-get install -y --no-install-recommends lua5.4 lua-check g++-mingw-w64-x86-64-posix
 
       - name: Check Lua syntax
         run: find mod -name '*.lua' -print0 | xargs -0 -r -n1 luac5.4 -p
 
       - name: Luacheck
-        run: luacheck mod
+        run: luacheck mod tests
+
+      - name: Lua tests
+        run: for test in tests/*_test.lua; do lua5.4 "$test" || exit 1; done
 
       - name: Check workflows (actionlint)
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
-      - name: Validate and package the mod
+      - name: Compile, validate and package the mod
         run: python3 tools/build.py
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -45,3 +48,25 @@ jobs:
           name: mod
           path: dist/*.zip
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dll-test
+          path: |
+            dist/test_twitch_chat.exe
+            mod/TwitchWorkers/dll/TwitchChat.dll
+          if-no-files-found: error
+
+  dll:
+    name: Test the DLL on Windows
+    needs: check
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dll-test
+
+      - name: Load the DLL, join a Twitch channel and load 7TV emotes
+        shell: bash
+        run: ./dist/test_twitch_chat.exe mod/TwitchWorkers/dll/TwitchChat.dll twitch
