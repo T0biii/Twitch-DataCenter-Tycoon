@@ -35,6 +35,7 @@ No login is needed. The Lua side cannot open network connections, so a small DLL
 |---|---|
 | `channel` | Twitch channel whose chat is read. Empty: off |
 | `bubble_seconds` | How long a speech bubble stays, default 8 |
+| `bubble_gap` | A new message replaces the old one after this many seconds at the earliest, default 3. Only the newest waiting message is shown |
 | `probe` | Test keys, see below |
 
 ## Running the probe
@@ -53,6 +54,7 @@ Needs Python 3 and MinGW-w64 (`apt install g++-mingw-w64-x86-64-posix`).
 ```sh
 python3 tools/build.py
 lua5.4 tests/chat_test.lua
+lua5.4 tests/employees_test.lua
 ```
 
 ## Releasing

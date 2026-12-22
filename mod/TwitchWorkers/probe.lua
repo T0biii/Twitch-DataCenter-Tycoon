@@ -38,7 +38,7 @@ local function log_tag(employee)
   end
 end
 
-local function run(seconds)
+local function run(config)
   local staff = DCT.game_state() and DCT.find("DCTStaffComponent")
   if not staff then return DCT.warn("load a save first") end
   DCT.log("--- probe start ---")
@@ -47,7 +47,7 @@ local function run(seconds)
   attempt("employees", function() log_names(staff, "Employees") end)
   local present = DCT.find_all("DCTEmployee")
   for _, employee in ipairs(present) do
-    attempt("bubble", function() employees.say(employee, TEST_TEXT, seconds) end)
+    attempt("bubble", function() employees.say(employee, TEST_TEXT, config.bubble_seconds, config.bubble_gap) end)
     DCT.after(1000, function()
       if DCT.valid(employee) then attempt("tag", function() log_tag(employee) end) end
     end)
@@ -56,10 +56,10 @@ local function run(seconds)
   DCT.log("--- probe end ---")
 end
 
-function probe.start(bubble_seconds)
+function probe.start(config)
   -- Candidates that the game creates from now on should all get this first name.
   DCT.tweak({ target = "settings:DCTStaffSettings", set = { ["FirstNames[*]"] = TEST_NAME } })
-  DCT.key("F10", { "CONTROL" }, function() run(bubble_seconds) end)
+  DCT.key("F10", { "CONTROL" }, function() run(config) end)
 end
 
 return probe

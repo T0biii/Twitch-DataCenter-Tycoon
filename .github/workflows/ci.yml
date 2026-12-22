@@ -35,7 +35,7 @@ jobs:
         run: luacheck mod tests
 
       - name: Lua tests
-        run: lua5.4 tests/chat_test.lua
+        run: for test in tests/*_test.lua; do lua5.4 "$test" || exit 1; done
 
       - name: Check workflows (actionlint)
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
