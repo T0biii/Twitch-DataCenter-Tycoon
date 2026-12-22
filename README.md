@@ -1,33 +1,33 @@
 # Twitch DataCenter Tycoon
 
-Mod für [DataCenter Tycoon](https://store.steampowered.com/app/5458740/DataCenter_Tycoon/), die Twitch-Chatter als Mitarbeiter ins Spiel bringt.
+A mod for [DataCenter Tycoon](https://store.steampowered.com/app/5458740/DataCenter_Tycoon/) that brings Twitch chatters into the game as employees.
 
-**Status:** Grundgerüst. Die Mod schreibt bisher nur eine Zeile ins Log.
+**Status:** Scaffold. So far the mod only writes one line to the log.
 
-## Geplant
+## Planned
 
-- Mitarbeiter bekommen die Namen von Chattern aus dem Twitch-Chat des Streamers, zum Beispiel über `!job`.
-- Chatnachrichten erscheinen über dem Kopf des Mitarbeiters, mit Spamschutz.
+- Employees are named after chatters from the streamer's Twitch chat, for example via `!job`.
+- Chat messages appear above the employee's head, with spam protection.
 
-## Technik (vorläufig)
+## Technical basis (preliminary)
 
-Das Gerüst folgt dem Mod-Format des inoffiziellen [DCT ModKit](https://github.com/ModworksDCT/DCTModKit), das auf UE4SS aufsetzt. Im Spiel getestet ist es noch nicht.
+The scaffold follows the mod format of the unofficial [DCT ModKit](https://github.com/ModworksDCT/DCTModKit), which runs on top of UE4SS. It has not been tested in the game yet.
 
-| Pfad | Inhalt |
+| Path | Contents |
 |---|---|
-| `mod/TwitchWorkers/` | Die Mod, wie sie nach `DCTMods/` im Spielordner kommt |
-| `tools/build.py` | Prüft die Mod und packt sie nach `dist/` |
-| `.github/` | CI, Release und Dependabot |
+| `mod/TwitchWorkers/` | The mod, as it goes into `DCTMods/` in the game folder |
+| `tools/build.py` | Validates the mod and packages it into `dist/` |
+| `.github/` | CI, release and Dependabot |
 
-## Bauen
+## Building
 
 ```sh
 python3 tools/build.py
 ```
 
-## Release
+## Releasing
 
-1. `version` in `mod/TwitchWorkers/mod.json` erhöhen und nach `main` mergen.
-2. Einen passenden Tag pushen, zum Beispiel `git tag v0.1.0 && git push origin v0.1.0`.
+1. Bump `version` in `mod/TwitchWorkers/mod.json` and merge to `main`.
+2. Push a matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`.
 
-Der Release-Workflow baut die ZIP und hängt sie an ein GitHub-Release. Passen Tag und Version nicht zusammen, bricht er ab.
+The release workflow builds the ZIP and attaches it to a GitHub release. It fails if the tag and the version do not match.
